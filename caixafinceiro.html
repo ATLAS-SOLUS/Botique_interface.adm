@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Boutique Diniz - Gestão Financeira Completa</title>
+
+    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: { "brand-black": "#000000", "brand-dark": "#0a0a0a", "brand-gray": "#121212", "brand-gold": "#d4af37" },
+                    fontFamily: { "sans": ["'Montserrat'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .card-glow { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .card-glow:hover { transform: translateY(-2px); box-shadow: 0 12px 32px -10px rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fff; }
+        .modal-backdrop { background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); }
+        .table-row-hover:hover { background: rgba(255,255,255,0.02); }
+        
+        .tab-active { border-bottom-color: #d4af37; color: #d4af37; font-weight: 600; }
+        .tab-inactive { border-bottom-color: transparent; color: #6b7280; }
+        .tab-inactive:hover { color: #d1d5db; }
+    </style>
+
+    <script src="token.js"></script>
+    <script src="seguranca.js" defer></script>
+    <script src="menu.js" defer></script>
+    <script src="caixafinaceiro.js" defer></script>
+</head>
+<body class="bg-brand-black text-white font-sans h-screen w-full overflow-hidden flex selection:bg-brand-gold selection:text-black">
+
+    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-900/10 via-brand-black to-brand-black z-0"></div>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative z-10 w-full">
+
+        <header class="h-24 bg-brand-dark/70 backdrop-blur-lg border-b border-gray-900/50 flex items-center justify-between px-8 shrink-0 z-20 sticky top-0">
+            <div class="flex items-center gap-4">
+                <button id="btn-open-menu" class="md:hidden text-white hover:text-gray-300 transition-colors">
+                    <span class="material-icons text-3xl">menu_open</span>
+                </button>
+                <div>
+                    <h2 class="text-lg font-semibold text-white tracking-wide">Caixa e Financeiro</h2>
+                    <p id="header-unidade-nome" class="text-[10px] text-brand-gold uppercase tracking-widest font-medium">Carregando Unidade...</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div id="status-caixa-badge" class="hidden px-4 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 border-red-900 text-red-500 bg-red-950/20">
+                    <span class="w-2 h-2 rounded-full bg-current animate-pulse"></span>
+                    <span id="status-caixa-texto">Caixa Fechado</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="px-8 pt-4 border-b border-gray-800/80 flex gap-6 shrink-0 bg-brand-black/30 z-10" id="tabs-container">
+            <button data-target="view-caixa" class="tab-btn tab-active pb-3 text-sm uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2">
+                <span class="material-icons text-lg">point_of_sale</span> PDV Caixa
+            </button>
+            <button data-target="view-pagar" class="tab-btn tab-inactive pb-3 text-sm uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2">
+                <span class="material-icons text-lg text-red-500">arrow_upward</span> Contas a Pagar
+            </button>
+            <button data-target="view-receber" class="tab-btn tab-inactive pb-3 text-sm uppercase tracking-widest transition-colors border-b-2 flex items-center gap-2">
+                <span class="material-icons text-lg text-emerald-500">arrow_downward</span> Contas a Receber
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth relative z-10">
+            
+            <div id="view-caixa" class="tab-content max-w-7xl mx-auto space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div id="card-abrir-caixa" class="bg-brand-gray/50 border border-gray-800 rounded-xl p-6 flex flex-col items-center justify-center text-center card-glow">
+                        <span class="material-icons text-gray-500 text-4xl mb-2">lock</span>
+                        <h3 class="text-sm font-medium text-white mb-1">Turno Fechado</h3>
+                        <p class="text-xs text-gray-500 mb-4">Abra o caixa para iniciar as operações.</p>
+                        <button onclick="window.abrirModalCaixa()" class="bg-brand-gold text-black px-6 py-2 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-yellow-500 transition-colors w-full">
+                            Abrir Caixa
+                        </button>
+                    </div>
+
+                    <div id="card-fechar-caixa" class="bg-brand-gray/50 border border-gray-800 rounded-xl p-6 flex-col items-center justify-center text-center card-glow hidden">
+                        <span class="material-icons text-brand-gold text-4xl mb-2">lock_open</span>
+                        <h3 class="text-sm font-medium text-white mb-1">Turno Aberto</h3>
+                        <p class="text-xs text-gray-500 mb-4">Sessão em andamento.</p>
+                        <button onclick="window.abrirModalFecharCaixa()" class="bg-red-600 text-white px-6 py-2 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-red-500 transition-colors w-full">
+                            Encerrar Caixa
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-sm font-semibold text-white tracking-wide">Lançamentos do Caixa (Atuais)</h4>
+                        <button onclick="window.carregarLancamentosCaixa()" class="text-gray-400 hover:text-white"><span class="material-icons text-sm">refresh</span></button>
+                    </div>
+                    <div class="bg-brand-gray/30 border border-gray-800/60 rounded-xl overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                    <th class="px-5 py-4">Data/Hora</th>
+                                    <th class="px-5 py-4">Descrição</th>
+                                    <th class="px-5 py-4">Método</th>
+                                    <th class="px-5 py-4 text-right">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-caixa-lancamentos" class="divide-y divide-gray-800/60 text-sm">
+                                <tr><td colspan="4" class="p-6 text-center text-gray-500 text-xs">Caixa fechado ou sem lançamentos.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-pagar" class="tab-content hidden max-w-7xl mx-auto space-y-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="text-sm font-semibold text-white tracking-wide flex items-center gap-2">
+                        <span class="material-icons text-red-500">account_balance</span> Gestão de Despesas
+                    </h4>
+                    <div class="flex gap-3">
+                        <button onclick="window.carregarContasPagar()" class="text-gray-400 hover:text-white p-2 bg-gray-900 rounded-lg"><span class="material-icons text-sm">refresh</span></button>
+                        <button onclick="window.abrirModalConta('pagar')" class="bg-red-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-red-500 transition-colors flex items-center gap-2">
+                            <span class="material-icons text-sm">add</span> Nova Despesa
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-brand-gray/30 border border-gray-800/60 rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                <th class="px-5 py-4">Vencimento</th>
+                                <th class="px-5 py-4">Descrição / Fornecedor</th>
+                                <th class="px-5 py-4">Categoria</th>
+                                <th class="px-5 py-4 text-right">Valor</th>
+                                <th class="px-5 py-4 text-center">Status</th>
+                                <th class="px-5 py-4 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-contas-pagar" class="divide-y divide-gray-800/60 text-sm">
+                            <tr><td colspan="6" class="p-6 text-center text-gray-500 text-xs animate-pulse">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-receber" class="tab-content hidden max-w-7xl mx-auto space-y-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h4 class="text-sm font-semibold text-white tracking-wide flex items-center gap-2">
+                        <span class="material-icons text-emerald-500">savings</span> Gestão de Receitas
+                    </h4>
+                    <div class="flex gap-3">
+                        <button onclick="window.carregarContasReceber()" class="text-gray-400 hover:text-white p-2 bg-gray-900 rounded-lg"><span class="material-icons text-sm">refresh</span></button>
+                        <button onclick="window.abrirModalConta('receber')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-emerald-500 transition-colors flex items-center gap-2">
+                            <span class="material-icons text-sm">add</span> Nova Receita
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-brand-gray/30 border border-gray-800/60 rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                <th class="px-5 py-4">Vencimento</th>
+                                <th class="px-5 py-4">Descrição</th>
+                                <th class="px-5 py-4 text-right">Valor</th>
+                                <th class="px-5 py-4 text-center">Status</th>
+                                <th class="px-5 py-4 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-contas-receber" class="divide-y divide-gray-800/60 text-sm">
+                            <tr><td colspan="5" class="p-6 text-center text-gray-500 text-xs animate-pulse">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="h-16"></div>
+        </div>
+    </main>
+
+    <div id="modal-abrir-caixa" class="fixed inset-0 z-[60] flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-gray-800 rounded-2xl w-full max-w-sm shadow-2xl relative transform scale-95 transition-transform duration-300 flex flex-col" id="modal-content-abrir-caixa">
+            <div class="px-6 py-5 border-b border-gray-800 flex justify-between items-center bg-brand-dark/50 rounded-t-2xl">
+                <h2 class="text-lg font-medium text-white flex items-center gap-2"><span class="material-icons text-brand-gold">lock_open</span> Abrir Caixa</h2>
+            </div>
+            <div class="p-6">
+                <form id="form-abrir-caixa" onsubmit="event.preventDefault(); window.executarAberturaCaixa();">
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Valor em Gaveta (R$)</label>
+                    <input type="number" id="caixa-valor-abertura" step="0.01" min="0" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-lg text-brand-gold font-mono focus:outline-none focus:border-brand-gold transition-colors" placeholder="0.00" value="0.00">
+                    
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 mt-4">Observações Iniciais</label>
+                    <input type="text" id="caixa-obs-abertura" class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors" placeholder="Opcional">
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-800 bg-brand-black rounded-b-2xl flex gap-3 justify-end">
+                <button type="button" onclick="window.closeModal('modal-abrir-caixa', 'modal-content-abrir-caixa')" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                <button type="submit" form="form-abrir-caixa" class="bg-brand-gold text-black px-6 py-2.5 rounded-lg text-xs font-bold tracking-wide hover:bg-yellow-500 transition-colors">Iniciar Turno</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-conta" class="fixed inset-0 z-[60] flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-gray-800 rounded-2xl w-full max-w-lg shadow-2xl relative transform scale-95 transition-transform duration-300 flex flex-col" id="modal-content-conta">
+            <div class="px-6 py-5 border-b border-gray-800 flex justify-between items-center bg-brand-dark/50 rounded-t-2xl">
+                <h2 class="text-lg font-medium text-white flex items-center gap-2" id="modal-conta-titulo">Nova Conta</h2>
+                <button onclick="window.closeModal('modal-conta', 'modal-content-conta')" class="text-gray-500 hover:text-white"><span class="material-icons">close</span></button>
+            </div>
+            <div class="p-6">
+                <form id="form-conta" onsubmit="event.preventDefault(); window.salvarConta();" class="space-y-4">
+                    <input type="hidden" id="conta-tipo">
+                    
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Descrição / Motivo *</label>
+                        <input type="text" id="conta-descricao" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-gold">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Valor (R$) *</label>
+                            <input type="number" id="conta-valor" step="0.01" min="0.01" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-brand-gold font-mono focus:outline-none focus:border-brand-gold" placeholder="0.00">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Data Vencimento *</label>
+                            <input type="date" id="conta-data" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-gold" style="color-scheme: dark;">
+                        </div>
+                    </div>
+
+                    <div id="bloco-pagar-extras" class="grid grid-cols-2 gap-4 hidden">
+                        <div>
+                            <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Fornecedor</label>
+                            <input type="text" id="conta-fornecedor" class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-gold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Categoria</label>
+                            <input type="text" id="conta-categoria" class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:border-brand-gold" placeholder="Ex: Impostos">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-800 bg-brand-black rounded-b-2xl flex justify-end">
+                <button type="button" onclick="window.closeModal('modal-conta', 'modal-content-conta')" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-white mr-2">Cancelar</button>
+                <button type="submit" form="form-conta" class="bg-brand-gold text-black px-6 py-2.5 rounded-lg text-xs font-bold tracking-wide hover:bg-yellow-500">Salvar Conta</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-baixar" class="fixed inset-0 z-[70] flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-gray-800 rounded-2xl w-full max-w-sm shadow-2xl relative transform scale-95 transition-transform duration-300 flex flex-col" id="modal-content-baixar">
+            <div class="px-6 py-5 border-b border-gray-800 flex justify-between items-center bg-brand-dark/50 rounded-t-2xl">
+                <h2 class="text-lg font-medium text-white" id="modal-baixar-titulo">Registrar Liquidação</h2>
+            </div>
+            <div class="p-6">
+                <form id="form-baixar" onsubmit="event.preventDefault(); window.executarBaixa();" class="space-y-4">
+                    <input type="hidden" id="baixar-id">
+                    <input type="hidden" id="baixar-tipo">
+                    
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Data da Operação *</label>
+                        <input type="date" id="baixar-data" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:border-brand-gold" style="color-scheme: dark;">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Valor Efetivo (R$) *</label>
+                        <input type="number" id="baixar-valor" step="0.01" min="0.01" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-lg text-brand-gold font-mono focus:border-brand-gold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Método *</label>
+                        <select id="baixar-metodo" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-4 py-3 text-sm text-white focus:border-brand-gold appearance-none">
+                            <option value="pix">PIX</option>
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="cartao_credito">Cartão de Crédito</option>
+                            <option value="cartao_debito">Cartão de Débito</option>
+                            <option value="boleto">Boleto / Transferência</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="px-6 py-4 border-t border-gray-800 bg-brand-black rounded-b-2xl flex justify-end">
+                <button type="button" onclick="window.closeModal('modal-baixar', 'modal-content-baixar')" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-white mr-2">Cancelar</button>
+                <button type="submit" form="form-baixar" class="bg-green-600 text-white px-6 py-2.5 rounded-lg text-xs font-bold tracking-wide hover:bg-green-500">Confirmar Baixa</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 bg-brand-dark border border-gray-800 rounded-xl p-4 shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 z-[200]">
+        <span class="material-icons text-green-500" id="toast-icon">check_circle</span>
+        <p class="text-xs font-medium text-white tracking-wide pr-4" id="toast-msg">Mensagem</p>
+    </div>
+
+</body>
+</html>

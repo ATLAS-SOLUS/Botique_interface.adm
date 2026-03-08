@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Boutique Diniz - Lançamentos e Sessões</title>
+
+    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: { "brand-black": "#000000", "brand-dark": "#0a0a0a", "brand-gray": "#121212", "brand-gold": "#d4af37" },
+                    fontFamily: { "sans": ["'Montserrat'", "sans-serif"] },
+                    animation: { 'fade-in-up': 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards' },
+                    keyframes: { fadeInUp: { '0%': { opacity: '0', transform: 'translateY(16px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .card-glow { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+        .card-glow:hover { transform: translateY(-2px); box-shadow: 0 12px 32px -10px rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fff; }
+
+        @keyframes shimmer { 0%{background-position:-600px 0} 100%{background-position:600px 0} }
+        .skeleton { background: linear-gradient(90deg,#181818 25%,#222 50%,#181818 75%); background-size: 1200px 100%; animation: shimmer 1.6s infinite linear; border-radius:4px; }
+
+        .modal-backdrop { background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); }
+        .table-row-hover:hover { background: rgba(255,255,255,0.02); }
+
+        /* Estilos das Abas */
+        .tab-btn { border-bottom: 2px solid transparent; color: #6b7280; transition: all 0.2s; }
+        .tab-btn:hover { color: #fff; }
+        .tab-btn.active { border-bottom-color: #d4af37; color: #d4af37; font-weight: 600; }
+
+        /* Badges de Sessão */
+        .badge-aberto { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: #4ade80; }
+        .badge-pendente { background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.3); color: #facc15; }
+        .badge-aprovado { background: rgba(96,165,250,0.1); border: 1px solid rgba(96,165,250,0.3); color: #60a5fa; }
+        .badge-rejeitado { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: #f87171; }
+    </style>
+
+    <script src="token.js"></script>
+    <script src="seguranca.js" defer></script>
+    <script src="menu.js" defer></script>
+    <script src="correcao-lancamentos.js" defer></script>
+</head>
+<body class="bg-brand-black text-white font-sans h-screen w-full overflow-hidden flex selection:bg-brand-gold selection:text-black">
+
+    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-900/10 via-brand-black to-brand-black z-0"></div>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative z-10">
+
+        <header class="h-24 bg-brand-dark/70 backdrop-blur-lg border-b border-gray-900/50 flex items-center justify-between px-8 shrink-0 z-20 sticky top-0">
+            <button id="btn-open-menu" class="md:hidden text-white hover:text-gray-300 transition-colors">
+                <span class="material-icons text-3xl">menu_open</span>
+            </button>
+            <div class="hidden md:flex items-center gap-2 text-xs font-medium tracking-widest uppercase text-gray-500">
+                <span class="material-icons text-sm">receipt_long</span> <span>/</span> <span class="text-white">Controle de Caixa</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button id="btn-atualizar" class="w-10 h-10 rounded-full border border-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:border-white transition-colors" title="Atualizar">
+                    <span class="material-icons text-lg" id="icon-atualizar">refresh</span>
+                </button>
+                
+                <button onclick="abrirModalNovaSessao()" class="bg-transparent border border-blue-500/50 text-blue-400 px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide hover:bg-blue-900/30 transition-colors flex items-center gap-2 hidden md:flex">
+                    <span class="material-icons text-sm">lock_open</span> Abrir Caixa Remoto
+                </button>
+
+                <button onclick="abrirModalAjuste()" class="bg-white text-black px-5 py-2.5 rounded-full text-xs font-semibold tracking-wide hover:bg-gray-200 transition-colors flex items-center gap-2 shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                    <span class="material-icons text-sm">add_circle_outline</span> Novo Lançamento
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth relative z-10">
+            <div class="max-w-7xl mx-auto">
+
+                <div class="mb-8 opacity-0 animate-fade-in-up" style="animation-delay:0.05s;">
+                    <h3 class="text-3xl font-light tracking-wide text-white mb-6">Auditoria de Caixas</h3>
+                    
+                    <div class="flex gap-6 border-b border-gray-800">
+                        <button class="tab-btn active pb-3 px-1 text-sm tracking-wide flex items-center gap-2" data-target="aba-sessoes">
+                            <span class="material-icons text-[18px]">point_of_sale</span> Sessões de Caixa
+                        </button>
+                        <button class="tab-btn pb-3 px-1 text-sm tracking-wide flex items-center gap-2" data-target="aba-lancamentos">
+                            <span class="material-icons text-[18px]">list_alt</span> Histórico de Lançamentos
+                        </button>
+                    </div>
+                </div>
+
+                <div id="aba-sessoes" class="tab-content block space-y-6 opacity-0 animate-fade-in-up" style="animation-delay:0.1s;">
+                    
+                    <div class="card-glow bg-brand-gray/40 border border-gray-800/60 rounded-xl p-5">
+                        <form id="form-filtros-sessoes" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Filial</label>
+                                <select id="fs-filial" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-white transition-colors appearance-none">
+                                    <option value="">Todas as Filiais</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Status do Caixa</label>
+                                <select id="fs-status" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-white transition-colors appearance-none">
+                                    <option value="">Todos</option>
+                                    <option value="aberto">Abertos (Em Operação)</option>
+                                    <option value="pendente_aprovacao" selected>Pendentes de Aprovação</option>
+                                    <option value="aprovado">Aprovados</option>
+                                    <option value="rejeitado">Rejeitados</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Data Referência</label>
+                                <input type="date" id="fs-data" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-gray-300 focus:outline-none focus:border-white transition-colors">
+                            </div>
+                            <div>
+                                <button type="submit" class="w-full bg-white text-black px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wide hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+                                    <span class="material-icons text-sm">search</span> Buscar Caixas
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-brand-gray/30 border border-gray-800/60 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                        <th class="px-5 py-4 font-medium">ID / Filial</th>
+                                        <th class="px-5 py-4 font-medium">Status</th>
+                                        <th class="px-5 py-4 font-medium text-right">Saldo Entradas</th>
+                                        <th class="px-5 py-4 font-medium text-right">Saldo Saídas</th>
+                                        <th class="px-5 py-4 font-medium text-center">Ações de Correção</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-sessoes" class="divide-y divide-gray-800/60 text-sm">
+                                    <tr><td colspan="5" class="p-4"><div class="skeleton h-8 w-full"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="aba-lancamentos" class="tab-content hidden space-y-6">
+                    
+                    <div class="card-glow bg-brand-gray/40 border border-gray-800/60 rounded-xl p-5">
+                        <form id="form-filtros-lanc" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Filial</label>
+                                <select id="fl-filial" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-white transition-colors appearance-none">
+                                    <option value="">Todas as Filiais</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Tipo</label>
+                                <select id="fl-tipo" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-white transition-colors appearance-none">
+                                    <option value="">Todos</option>
+                                    <option value="entrada">Entradas</option>
+                                    <option value="saida">Saídas</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Data Início</label>
+                                <input type="date" id="fl-data-inicio" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-gray-300 focus:outline-none focus:border-white transition-colors">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Data Fim</label>
+                                <input type="date" id="fl-data-fim" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2.5 text-xs text-gray-300 focus:outline-none focus:border-white transition-colors">
+                            </div>
+                            <div>
+                                <button type="submit" class="w-full bg-white text-black px-4 py-2.5 rounded-lg text-xs font-semibold tracking-wide hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+                                    <span class="material-icons text-sm">search</span> Filtrar Lanç.
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-brand-gray/30 border border-gray-800/60 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                        <th class="px-5 py-4 font-medium">Data / Hora</th>
+                                        <th class="px-5 py-4 font-medium">Descrição</th>
+                                        <th class="px-5 py-4 font-medium">Tipo</th>
+                                        <th class="px-5 py-4 font-medium">Forma Pgto</th>
+                                        <th class="px-5 py-4 font-medium text-right">Valor</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabela-lancamentos" class="divide-y divide-gray-800/60 text-sm">
+                                    <tr><td colspan="5" class="p-4"><div class="skeleton h-8 w-full"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="px-5 py-3 border-t border-gray-800/60 flex items-center justify-between bg-brand-black/30">
+                            <span class="text-xs text-gray-500" id="info-paginacao-lanc">Carregando...</span>
+                            <div class="flex gap-2" id="controles-paginacao-lanc"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="h-16"></div>
+        </div>
+    </main>
+
+    <div id="modal-reabrir" class="fixed inset-0 z-[60] flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-red-500/30 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative transform scale-95 transition-transform duration-300" id="modal-content-reabrir">
+            <h3 class="text-lg font-semibold text-red-400 mb-2 flex items-center gap-2"><span class="material-icons">lock_open</span> Reabrir Caixa <span id="lbl-reabrir-id" class="text-gray-500 font-mono text-sm ml-1"></span></h3>
+            <p class="text-xs text-gray-400 mb-4">Ao reabrir (rejeitar fechamento), a filial poderá registrar novos lançamentos retroativos e precisará fechar o caixa novamente.</p>
+            <form id="form-reabrir">
+                <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5 text-red-400">Motivo da Reabertura (Obrigatório)</label>
+                <textarea id="reabrir-motivo" required rows="3" class="w-full bg-brand-black border border-red-900/50 rounded-lg px-3 py-2 text-sm text-white focus:border-red-500 transition-colors mb-4" placeholder="Ex: Necessário lançar despesa não informada."></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="fecharModalReabrir()" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded bg-red-600 text-white text-xs font-bold hover:bg-red-500 transition-colors" id="btn-submit-reabrir">Confirmar Reabertura</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-nova-sessao" class="fixed inset-0 z-[60] flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-blue-500/30 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative transform scale-95 transition-transform duration-300" id="modal-content-sessao">
+            <button onclick="fecharModalNovaSessao()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors">
+                <span class="material-icons">close</span>
+            </button>
+            <h3 class="text-xl font-light text-white mb-2 flex items-center gap-2">
+                <span class="material-icons text-blue-400">play_circle</span> Abrir Caixa
+            </h3>
+            <p class="text-xs text-gray-400 mb-6 pb-4 border-b border-gray-800">Inicia uma nova sessão de caixa para a filial.</p>
+            
+            <form id="form-nova-sessao" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Filial</label>
+                    <select id="sessao-filial" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors appearance-none">
+                        <option value="" disabled selected>Selecione a Filial...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">ID do Operador</label>
+                    <input type="number" id="sessao-usuario" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors" placeholder="Ex: 5">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Saldo Inicial da Gaveta (R$)</label>
+                    <input type="number" id="sessao-valor" step="0.01" min="0" placeholder="0.00" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <div class="pt-4 flex justify-end gap-2">
+                    <button type="button" onclick="fecharModalNovaSessao()" class="px-4 py-2 text-xs font-medium text-gray-400 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" id="btn-salvar-sessao" class="px-4 py-2 rounded bg-blue-600 text-white text-xs font-bold hover:bg-blue-500 transition-colors flex items-center gap-1">
+                        <span class="material-icons text-sm" id="icon-salvar-sessao">check</span> Abrir
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <div id="modal-ajuste" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-brand-gray border border-gray-800 rounded-2xl p-6 w-full max-w-md shadow-2xl relative transform scale-95 transition-transform duration-300" id="modal-content-ajuste">
+            <button onclick="fecharModalAjuste()" class="absolute top-5 right-5 text-gray-500 hover:text-white transition-colors">
+                <span class="material-icons">close</span>
+            </button>
+
+            <h3 class="text-xl font-light text-white mb-2 flex items-center gap-2">
+                <span class="material-icons text-brand-gold">edit_note</span> Lançamento no Caixa
+            </h3>
+            <p class="text-xs text-red-400 mb-6 pb-4 border-b border-gray-800 bg-red-900/10 p-2 rounded border border-red-900/50 mt-2">
+                ⚠️ Atenção: Para lançar, o caixa da filial selecionada <strong>precisa estar Aberto</strong>.
+            </p>
+            
+            <form id="form-ajuste" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Filial Afetada</label>
+                        <select id="ajuste-filial" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors appearance-none">
+                            <option value="" disabled selected>Selecione...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">ID do Operador</label>
+                        <input type="number" id="ajuste-usuario" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors" placeholder="Deixe vazio p/ usar o seu">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Operação</label>
+                        <select id="ajuste-tipo" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors appearance-none">
+                            <option value="entrada">Entrada (+)</option>
+                            <option value="saida">Saída (-)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Forma Pgto.</label>
+                        <select id="ajuste-forma" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors appearance-none">
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="pix">Pix</option>
+                            <option value="credito">Cartão de Crédito</option>
+                            <option value="debito">Cartão de Débito</option>
+                            <option value="boleto">Boleto</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Valor (R$)</label>
+                    <input type="number" id="ajuste-valor" step="0.01" min="0.01" placeholder="0.00" required class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] text-gray-500 uppercase tracking-widest mb-1.5">Descrição / Motivo</label>
+                    <textarea id="ajuste-descricao" required rows="2" class="w-full bg-brand-black border border-gray-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors resize-none" placeholder="Ex: Correção de quebra de caixa..."></textarea>
+                </div>
+
+                <div class="pt-4 flex justify-end gap-3 border-t border-gray-800/60">
+                    <button type="button" onclick="fecharModalAjuste()" class="px-5 py-2.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-900 transition-colors">Cancelar</button>
+                    <button type="submit" id="btn-salvar-ajuste" class="bg-brand-gold text-black px-6 py-2.5 rounded-lg text-xs font-bold tracking-wide hover:bg-yellow-500 transition-colors flex items-center gap-2">
+                        <span class="material-icons text-sm" id="icon-salvar-ajuste">done_all</span> Confirmar Lançamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 bg-brand-dark border border-gray-800 rounded-xl p-4 shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 z-[100]">
+        <span class="material-icons text-green-500" id="toast-icon">check_circle</span>
+        <p class="text-xs font-medium text-white tracking-wide pr-4" id="toast-msg">Mensagem</p>
+    </div>
+
+</body>
+</html>

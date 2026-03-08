@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Boutique Diniz - Gestão de Equipe e Acessos</title>
+    
+    <link rel="icon" href="logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: { "brand-black": "#000000", "brand-dark": "#0a0a0a", "brand-gray": "#121212", "brand-gold": "#D4AF37" },
+                    fontFamily: { "sans": ["'Montserrat'", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fff; }
+
+        .glass-panel { background: rgba(18, 18, 18, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .input-dark { background: transparent; border: 0; border-bottom: 1px solid #333; color: white; transition: all 0.3s; padding: 10px 0; font-size: 14px; width: 100%; }
+        .input-dark:focus { outline: none; border-bottom-color: #fff; }
+        select.input-dark option { background-color: #0a0a0a; color: white; }
+        
+        .modal-backdrop { background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); }
+        
+        /* Estilo para as caixinhas de permissão (checkbox) */
+        .perm-checkbox { appearance: none; width: 18px; height: 18px; border: 1px solid #444; border-radius: 4px; outline: none; cursor: pointer; position: relative; background: #0a0a0a; transition: all 0.2s;}
+        .perm-checkbox:checked { background: #D4AF37; border-color: #D4AF37; }
+        .perm-checkbox:checked::after { content: 'done'; font-family: 'Material Icons'; font-size: 14px; color: black; position: absolute; top: -1px; left: 1px; font-weight: bold;}
+    </style>
+
+    <script src="token.js"></script>
+    <script src="seguranca.js" defer></script>
+    <script src="menu.js" defer></script>
+    <script src="configuracoes-usuarios.js" defer></script>
+</head>
+<body class="bg-brand-black text-white font-sans h-screen w-full overflow-hidden flex selection:bg-brand-gold selection:text-black">
+    
+    <div class="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-900/10 via-brand-black to-brand-black z-0"></div>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative z-10 w-full">
+        <header class="h-24 bg-brand-dark/70 backdrop-blur-lg border-b border-gray-900/50 flex items-center justify-between px-8 shrink-0">
+            <button id="btn-open-menu" class="md:hidden text-white"><span class="material-icons text-3xl">menu_open</span></button>
+            
+            <div class="hidden md:flex items-center gap-2 text-xs font-medium tracking-widest uppercase text-gray-500">
+                <span class="material-icons text-sm">home</span> <span>/</span> 
+                <span>Configurações</span> <span>/</span> 
+                <span class="text-white">Usuários e Permissões</span>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p id="topbar-user-name" class="text-sm font-medium">Carregando...</p>
+                    <p id="topbar-user-role" class="text-[10px] text-gray-500 uppercase tracking-widest">Acesso</p>
+                </div>
+                <div class="w-12 h-12 rounded-full bg-gray-900 border border-gray-700 flex items-center justify-center text-white text-xl shadow-xl">
+                    <span id="topbar-user-initial"></span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth">
+            <div class="max-w-7xl mx-auto space-y-8">
+                
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-3xl font-light tracking-wide text-white">Equipe e Acessos</h3>
+                        <p class="text-sm text-gray-500 mt-2 font-light">Gerencie os colaboradores e suas permissões de sistema.</p>
+                    </div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="window.abrirModalGrupos()" class="px-6 py-3 border border-gray-800 text-gray-400 text-xs uppercase tracking-widest hover:text-white transition-colors flex items-center gap-2 rounded-lg">
+                            <span class="material-icons text-sm">shield</span> Grupos de Acesso
+                        </button>
+                        <button onclick="window.abrirNovoUsuario()" class="px-6 py-3 bg-brand-gold text-black text-xs uppercase tracking-widest font-bold hover:bg-yellow-500 transition-colors flex items-center gap-2 shadow-[0_0_15px_rgba(212,175,55,0.2)] rounded-lg">
+                            <span class="material-icons text-sm">person_add</span> Novo Usuário
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[800px]">
+                            <thead>
+                                <tr class="bg-gray-900/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-400">
+                                    <th class="p-4 pl-6 font-medium">Nome / Login</th>
+                                    <th class="p-4 font-medium">Grupo de Acesso</th>
+                                    <th class="p-4 font-medium">Filial Alocada</th>
+                                    <th class="p-4 font-medium">Status</th>
+                                    <th class="p-4 text-right pr-6 font-medium">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-usuarios" class="text-sm font-light divide-y divide-gray-800/50">
+                                <tr><td colspan="5" class="p-8 text-center text-gray-500 animate-pulse tracking-widest text-xs uppercase">Buscando Equipe...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal-usuario" class="fixed inset-0 modal-backdrop z-[100] hidden items-center justify-center p-4 transition-all opacity-0">
+        <div class="bg-brand-gray border border-gray-800 w-full max-w-xl rounded-xl shadow-2xl flex flex-col transform scale-95 transition-transform duration-300" id="modal-content-usuario">
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-brand-black/50 rounded-t-xl">
+                <h2 id="modal-usuario-titulo" class="text-xl font-light tracking-wide text-white">Novo Usuário</h2>
+                <button onclick="window.fecharModalUsuario()" class="text-gray-500 hover:text-white"><span class="material-icons">close</span></button>
+            </div>
+            
+            <form id="form-usuario" onsubmit="event.preventDefault(); window.salvarUsuario();" class="p-6 space-y-6">
+                <input type="hidden" id="usuario-id">
+                
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Nome Completo</label>
+                        <input type="text" id="usuario-nome" required class="input-dark" placeholder="Ex: Ana Silva">
+                    </div>
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Login de Acesso</label>
+                        <input type="text" id="usuario-login" required class="input-dark" placeholder="ana.silva">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Senha</label>
+                        <input type="password" id="usuario-senha" class="input-dark" placeholder="••••••••">
+                        <p id="aviso-senha" class="text-[8px] text-gray-500 mt-2 italic hidden text-brand-gold">Deixe em branco para não alterar a senha atual.</p>
+                    </div>
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Status</label>
+                        <select id="usuario-ativo" class="input-dark">
+                            <option value="true">Conta Ativa</option>
+                            <option value="false">Bloqueado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Grupo de Acesso</label>
+                        <select id="select-grupo-id" required class="input-dark">
+                            <option value="">Carregando grupos...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[9px] uppercase tracking-widest text-gray-500 mb-1 block">Alocação</label>
+                        <select id="select-filial-id" class="input-dark">
+                            <option value="">Sem filial (Geral / Matriz)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-4 pt-6 border-t border-gray-800/50 mt-4">
+                    <button type="button" onclick="window.fecharModalUsuario()" class="text-xs uppercase tracking-widest text-gray-500 hover:text-white px-4 py-2">Cancelar</button>
+                    <button type="submit" class="bg-brand-gold text-black px-8 py-2.5 rounded-lg text-xs uppercase font-bold tracking-widest hover:bg-yellow-500 transition-all flex items-center gap-2">
+                        <span class="material-icons text-sm">save</span> Salvar Usuário
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-lista-grupos" class="fixed inset-0 modal-backdrop z-[100] hidden items-center justify-center p-4 transition-all opacity-0">
+        <div class="bg-brand-gray border border-gray-800 w-full max-w-4xl rounded-xl shadow-2xl flex flex-col h-[80vh] transform scale-95 transition-transform duration-300" id="modal-content-lista-grupos">
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-brand-black/50 rounded-t-xl shrink-0">
+                <div>
+                    <h2 class="text-xl font-light tracking-wide text-white">Grupos de Acesso</h2>
+                    <p class="text-[10px] text-gray-500 uppercase tracking-widest mt-1">Gerencie as permissões e telas liberadas para a equipe</p>
+                </div>
+                <button onclick="window.fecharModalGrupos()" class="text-gray-500 hover:text-white"><span class="material-icons">close</span></button>
+            </div>
+            
+            <div class="p-6 flex-1 overflow-y-auto">
+                <div class="flex justify-end mb-4">
+                    <button onclick="window.abrirFormGrupo()" class="bg-white text-black px-4 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-gray-200 transition-colors flex items-center gap-2">
+                        <span class="material-icons text-sm">add</span> Criar Novo Grupo
+                    </button>
+                </div>
+                <div class="border border-gray-800/60 rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-brand-black/50 border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500">
+                                <th class="p-4 pl-6">ID</th>
+                                <th class="p-4">Nome do Perfil</th>
+                                <th class="p-4">Descrição / Resumo</th>
+                                <th class="p-4 text-right pr-6">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-grupos-detalhe" class="text-sm font-light divide-y divide-gray-800/50">
+                            <tr><td colspan="4" class="p-6 text-center text-gray-500">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-form-grupo" class="fixed inset-0 modal-backdrop z-[110] hidden items-center justify-center p-4 transition-all opacity-0">
+        <div class="bg-brand-black border border-gray-800 w-full max-w-4xl rounded-xl shadow-[0_0_40px_rgba(212,175,55,0.05)] flex flex-col max-h-[90vh] transform scale-95 transition-transform duration-300" id="modal-content-form-grupo">
+            <div class="p-6 border-b border-gray-800 flex justify-between items-center bg-brand-dark rounded-t-xl shrink-0">
+                <h2 id="modal-grupo-titulo" class="text-xl font-light tracking-wide text-white">Configurar Grupo de Acesso</h2>
+                <button onclick="window.fecharFormGrupo()" class="text-gray-500 hover:text-white"><span class="material-icons">close</span></button>
+            </div>
+            
+            <form id="form-grupo" onsubmit="event.preventDefault(); window.salvarGrupo();" class="flex flex-col flex-1 overflow-hidden">
+                <input type="hidden" id="grupo-id">
+                
+                <div class="p-6 border-b border-gray-800 shrink-0 bg-brand-gray/30">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="text-[10px] uppercase tracking-widest text-gray-500 mb-1.5 block">Nome do Grupo</label>
+                            <input type="text" id="grupo-nome" required class="w-full bg-brand-black border border-gray-700 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors" placeholder="Ex: Financeiro Sênior">
+                        </div>
+                        <div>
+                            <label class="text-[10px] uppercase tracking-widest text-gray-500 mb-1.5 block">Descrição Breve</label>
+                            <input type="text" id="grupo-descricao" class="w-full bg-brand-black border border-gray-700 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-brand-gold transition-colors" placeholder="Ex: Controle de caixas e relatórios">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-6 overflow-y-auto flex-1">
+                    <h4 class="text-xs font-semibold uppercase tracking-widest text-brand-gold mb-6 border-b border-gray-800 pb-2">Telas Liberadas para este Grupo</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <div class="space-y-3">
+                            <h5 class="text-[10px] text-gray-500 uppercase tracking-widest bg-gray-900/50 px-3 py-1 rounded">Vendas Físicas & Caixa</h5>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                <input type="checkbox" value="pdv" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">PDV (Frente de Caixa)</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                <input type="checkbox" value="meus-caixas" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Meus Caixas (Operador)</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                <input type="checkbox" value="caixa-geral" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Caixa Geral (Consolidado)</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                <input type="checkbox" value="validar-caixas" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Aprovação Financeira</span>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                <input type="checkbox" value="saldo-detalhado" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Saldos e Movimentos</span>
+                            </label>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="space-y-3">
+                                <h5 class="text-[10px] text-gray-500 uppercase tracking-widest bg-gray-900/50 px-3 py-1 rounded">Catálogo e Estoque</h5>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="cadastro-produtos" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Cadastro de Produtos</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="estoque" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Gestão de Estoque</span>
+                                </label>
+                            </div>
+                            <div class="space-y-3">
+                                <h5 class="text-[10px] text-gray-500 uppercase tracking-widest bg-gray-900/50 px-3 py-1 rounded">Relatórios de Desempenho</h5>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="relatorio-vendas-loja" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Faturamento Lojas</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="relatorio-vendas-site" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Faturamento Site</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="space-y-3">
+                                <h5 class="text-[10px] text-gray-500 uppercase tracking-widest bg-gray-900/50 px-3 py-1 rounded">E-Commerce & App</h5>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="vendas-ecommerce" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Painel de Pedidos</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="gerenciar-rastreio" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Rastreio Logístico</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="notificacoes-ecommerce" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Notificar Clientes</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="banners" class="chk-pagina perm-checkbox"> <span class="text-sm text-gray-300">Banners do App</span>
+                                </label>
+                            </div>
+
+                            <div class="space-y-3">
+                                <h5 class="text-[10px] text-gray-500 uppercase tracking-widest bg-gray-900/50 px-3 py-1 rounded">Administração</h5>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="configuracoes-lojas" class="chk-pagina perm-checkbox text-red-500"> <span class="text-sm text-gray-300">Gerenciar Filiais</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="configuracoes-usuarios" class="chk-pagina perm-checkbox"> <span class="text-sm text-red-400 font-medium">Equipe e Permissões</span>
+                                </label>
+                                <label class="flex items-center gap-3 cursor-pointer p-2 hover:bg-gray-800/40 rounded transition-colors">
+                                    <input type="checkbox" value="configuracoes-backups" class="chk-pagina perm-checkbox"> <span class="text-sm text-red-400 font-medium">Segurança e Backup</span>
+                                </label>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-gray-800 shrink-0 bg-brand-dark flex justify-end gap-4 rounded-b-xl">
+                    <button type="button" onclick="window.fecharFormGrupo()" class="text-xs uppercase tracking-widest text-gray-400 hover:text-white px-4 py-2 transition-colors">Voltar</button>
+                    <button type="submit" id="btn-salvar-grupo" class="bg-brand-gold text-black px-8 py-2.5 rounded-lg text-xs uppercase font-bold tracking-widest hover:bg-yellow-500 transition-all flex items-center gap-2">
+                        <span class="material-icons text-sm" id="icon-salvar-grupo">save</span> Salvar Regras do Grupo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 bg-brand-dark border border-gray-800 text-white px-6 py-4 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] transform translate-y-20 opacity-0 transition-all duration-300 z-[200] text-sm flex items-center gap-3">
+        <span class="material-icons text-green-500" id="toast-icon">check_circle</span>
+        <span id="toast-msg" class="tracking-wide font-light"></span>
+    </div>
+
+</body>
+</html>
